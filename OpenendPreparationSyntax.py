@@ -99,10 +99,9 @@ def do_automation(sheet_names):
         
         #print(f"Processing sheet '{sheet_name}': Variable name from A1 = '{variable_name_base}'")
         
-        # Work backwards to avoid column shift issues when inserting
-        # Start from column D (column 4)
-        
-        for col_idx in range(max_col, 3, -1):
+        # Collect the data columns first so numbering is left-to-right
+        data_columns = []
+        for col_idx in range(4, max_col + 1):
             # Check if this column has any data (excluding header)
             has_data = False
             for row_idx in range(4, max_row + 1):
@@ -111,42 +110,44 @@ def do_automation(sheet_names):
                     has_data = True
                     break
             if has_data:
-                # Insert a new column after this data column
-                sheet.insert_cols(col_idx + 1)
+                data_columns.append(col_idx)
+
+        # Insert columns from right to left to avoid index shifts
+        for reverse_index, col_idx in enumerate(reversed(data_columns), start=1):
+            # Insert a new column after this data column
+            sheet.insert_cols(col_idx + 1)
+            
+            # Get the header name for this column
+            header_cell = sheet.cell(row=1, column=col_idx)
+            column_name = header_cell.value or f"Col_{col_idx}"
+            
+            # Create unique variable name using left-to-right numbering
+            unique_var_name = f"{variable_name_base}_OE{len(data_columns) - reverse_index + 1}"
+            
+            # Add header to new column
+            sheet.cell(row=1, column=col_idx + 1).value = f"{column_name}_Syntax"
+
+            # For each data row, create the syntax formula
+            for row_idx in range(4, max_row + 1):
+                respondent_id = sheet.cell(row=row_idx, column=1).value
+                data_value = sheet.cell(row=row_idx, column=col_idx).value
                 
-                # Get the header name for this column
-                header_cell = sheet.cell(row=1, column=col_idx)
-                column_name = header_cell.value or f"Col_{col_idx}"
-                
-                # Create unique variable name: variable_name_base + column_name
-                
-                unique_var_name = f"{variable_name_base}_OE{col_idx}"
-                
-                
-                # Add header to new column
-                sheet.cell(row=1, column=col_idx + 1).value = f"{column_name}_Syntax"
-                
-                # For each data row, create the syntax formula
-                for row_idx in range(4, max_row + 1):
-                    respondent_id = sheet.cell(row=row_idx, column=1).value
-                    data_value = sheet.cell(row=row_idx, column=col_idx).value
+                if respondent_id is not None and data_value is not None:
+                    # Format the value: numeric without quotes, text with quotes
+                    try:
+                        # Try to convert to float/int
+                        numeric_value = float(data_value)
+                        if numeric_value.is_integer():
+                            formatted_value = str(int(numeric_value))
+                        else:
+                            formatted_value = str(numeric_value)
+                    except (ValueError, TypeError):
+                        # If not numeric, keep as string with quotes
+                        formatted_value = f"'{data_value}'"
                     
-                    if respondent_id is not None and data_value is not None:
-                        # Format the value: numeric without quotes, text with quotes
-                        try:
-                            # Try to convert to float/int
-                            numeric_value = float(data_value)
-                            if numeric_value.is_integer():
-                                formatted_value = str(int(numeric_value))
-                            else:
-                                formatted_value = str(numeric_value)
-                        except (ValueError, TypeError):
-                            # If not numeric, keep as string with quotes
-                            formatted_value = f"'{data_value}'"
-                        
-                        # Create syntax: RespondentId='XXX', VariableName=VALUE
-                        syntax = f"RespondentId='{respondent_id}', {unique_var_name}={formatted_value}"
-                        sheet.cell(row=row_idx, column=col_idx + 1).value = syntax
+                    # Create syntax: RespondentId='XXX', VariableName=VALUE
+                    syntax = f"RespondentId='{respondent_id}', {unique_var_name}={formatted_value}"
+                    sheet.cell(row=row_idx, column=col_idx + 1).value = syntax
                         
         print(f"✓ Sheet '{sheet_name}': New columns with syntax created using '{variable_name_base}'")
     
