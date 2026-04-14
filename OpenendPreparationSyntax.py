@@ -110,7 +110,6 @@ def do_automation(sheet_names):
                 if cell.value is not None:
                     has_data = True
                     break
-            
             if has_data:
                 # Insert a new column after this data column
                 sheet.insert_cols(col_idx + 1)
