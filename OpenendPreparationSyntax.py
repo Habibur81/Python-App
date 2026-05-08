@@ -230,10 +230,10 @@ bottom_btn_frame.pack(pady=(10, 15), anchor="center")
 
 tk.Button(bottom_btn_frame, text="▶ Run", command=run,
           font=("Arial", 10, "bold"), bg="#0078d4", fg="white",
-          width=12, padx=8, pady=6, relief="flat").pack(side="left", padx=(0, 5))
+          width=8, padx=5, pady=2, relief="flat").pack(side="left", padx=(0, 5))
 
 tk.Button(bottom_btn_frame, text="✖ Close", command=root.destroy,
           font=("Arial", 10, "bold"), bg="#e53935", fg="white",
-          width=12, padx=8, pady=6, relief="flat").pack(side="left", padx=(5, 0))
+          width=8, padx=5, pady=2, relief="flat").pack(side="left", padx=(5, 0))
 
 root.mainloop()
